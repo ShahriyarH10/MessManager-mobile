@@ -199,7 +199,7 @@ export default function ManagerDashboard() {
               onPress={() => router.push('/manager/meal-entry')}
               style={{ backgroundColor: colors.accent, borderRadius: radiusSm, paddingHorizontal: 16, paddingVertical: 9 }}
             >
-              <Text style={{ color: '#1a1816', fontWeight: '800' }}>+ Add meals</Text>
+              <Text style={{ color: '#ffffff', fontWeight: '800' }}>+ Add meals</Text>
             </Pressable>
           </View>
         )}

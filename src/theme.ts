@@ -33,54 +33,67 @@ export type Palette = {
   text3: string;
 };
 
-const brand = {
-  accent: '#d4a853',
-  accent2: '#b8914a',
-  amber: '#e0913a',
-  amberBg: 'rgba(224,145,58,0.16)',
-  accentBg: 'rgba(212,168,83,0.14)',
-  green: '#4caf82',
-  greenBg: 'rgba(76,175,130,0.14)',
-  red: '#e05252',
-  redBg: 'rgba(224,82,82,0.14)',
-  blue: '#5b9bd5',
-  blueBg: 'rgba(91,155,213,0.14)',
-  purple: '#a78bfa',
-  purpleBg: 'rgba(167,139,250,0.14)',
-};
-
+/*
+ * iOS system colours (Human Interface Guidelines). The grouped-background
+ * ladder mirrors systemGroupedBackground / secondarySystemGroupedBackground /
+ * tertiarySystemFill so cards read as inset-grouped lists.
+ */
 export const dark: Palette = {
-  ...brand,
-  bg: '#0f0f0f',
-  bg1: '#131313',
-  bg2: '#161616',
-  bg3: '#1e1e1e',
-  bg4: '#252525',
-  bg5: '#2d2d2d',
-  border: 'rgba(255,255,255,0.09)',
-  border2: 'rgba(255,255,255,0.15)',
-  text: '#f0ede8',
-  text2: '#9a9690',
-  text3: '#6f6c68',
+  accent: '#0a84ff',
+  accent2: '#409cff',
+  accentBg: 'rgba(10,132,255,0.18)',
+  amber: '#ff9f0a',
+  amberBg: 'rgba(255,159,10,0.18)',
+  green: '#30d158',
+  greenBg: 'rgba(48,209,88,0.18)',
+  red: '#ff453a',
+  redBg: 'rgba(255,69,58,0.18)',
+  blue: '#64d2ff',
+  blueBg: 'rgba(100,210,255,0.16)',
+  purple: '#bf5af2',
+  purpleBg: 'rgba(191,90,242,0.18)',
+  bg: '#000000',
+  bg1: '#1c1c1e',
+  bg2: '#1c1c1e',
+  bg3: '#2c2c2e',
+  bg4: '#3a3a3c',
+  bg5: '#48484a',
+  border: 'rgba(84,84,88,0.65)',
+  border2: 'rgba(84,84,88,0.9)',
+  text: '#ffffff',
+  text2: 'rgba(235,235,245,0.6)',
+  text3: 'rgba(235,235,245,0.4)',
 };
 
 export const light: Palette = {
-  ...brand,
-  bg: '#f5f3ef',
-  bg1: '#f8f6f2',
+  accent: '#007aff',
+  accent2: '#0062cc',
+  accentBg: 'rgba(0,122,255,0.12)',
+  amber: '#ff9500',
+  amberBg: 'rgba(255,149,0,0.15)',
+  green: '#34c759',
+  greenBg: 'rgba(52,199,89,0.15)',
+  red: '#ff3b30',
+  redBg: 'rgba(255,59,48,0.12)',
+  blue: '#32ade6',
+  blueBg: 'rgba(50,173,230,0.15)',
+  purple: '#af52de',
+  purpleBg: 'rgba(175,82,222,0.14)',
+  bg: '#f2f2f7',
+  bg1: '#f9f9f9',
   bg2: '#ffffff',
-  bg3: '#f0ede8',
-  bg4: '#e8e4de',
-  bg5: '#dedad3',
-  border: 'rgba(0,0,0,0.08)',
-  border2: 'rgba(0,0,0,0.15)',
-  text: '#1a1816',
-  text2: '#6b6560',
-  text3: '#9a9690',
+  bg3: '#e5e5ea',
+  bg4: '#dcdce1',
+  bg5: '#d1d1d6',
+  border: 'rgba(60,60,67,0.18)',
+  border2: 'rgba(60,60,67,0.29)',
+  text: '#000000',
+  text2: 'rgba(60,60,67,0.6)',
+  text3: 'rgba(60,60,67,0.45)',
 };
 
 export const radius = 16;
-export const radiusSm = 10;
+export const radiusSm = 12;
 
 export function useTheme(): { colors: Palette; scheme: 'light' | 'dark' } {
   const scheme = useColorScheme() === 'light' ? 'light' : 'dark';

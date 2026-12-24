@@ -336,7 +336,7 @@ function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle:
           justifyContent: 'center',
         }}
       >
-        {on ? <Text style={{ color: '#1a1816', fontSize: 11, fontWeight: '900' }}>✓</Text> : null}
+        {on ? <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '900' }}>✓</Text> : null}
       </View>
       <Text style={{ color: colors.text2, fontSize: 12, fontWeight: '600' }}>{label}</Text>
     </Pressable>

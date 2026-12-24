@@ -265,10 +265,11 @@ export async function clearPushToken(): Promise<void> {
   try {
     const token = await AsyncStorage.getItem(LAST_TOKEN_KEY);
     if (token) await dbDeletePushToken(token);
-    await AsyncStorage.removeItem(LAST_TOKEN_KEY);
   } catch {
     /* best effort */
   }
+  // always forget it here, so whoever signs in next registers this device again
+  await AsyncStorage.removeItem(LAST_TOKEN_KEY).catch(() => {});
 }
 
 /** Poll broadcasts and fire a local notification for any not seen before. */

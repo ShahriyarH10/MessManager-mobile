@@ -54,15 +54,26 @@ export const dbGetMeals = () => dbGetAll<MealRow>('meals');
 export const dbGetBazar = () => dbGetAll<BazarRow>('bazar');
 export const dbGetRent = () => dbGetAll<RentRecord>('rent');
 
+/* Never select '*' from members: the password column is hidden from apps once the
+   database lockdown runs (and must never reach a phone anyway). Optional columns are
+   dropped if this database hasn't been migrated for them. */
+const MEMBER_COLS = ['id', 'mess_id', 'name', 'username', 'role', 'room', 'rent', 'phone', 'joined', 'created_at'];
+let memberOptCols = ['photo', 'meal_default_day', 'meal_default_night'];
+
 export async function dbGetMembers(): Promise<Member[]> {
   return withCache('members', async () => {
-    const { data, error } = await getClient()
-      .from('members')
-      .select('*')
-      .eq('mess_id', getMessId())
-      .order('created_at');
-    if (error) throw error;
-    return (data as Member[]) || [];
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      const { data, error } = await getClient()
+        .from('members')
+        .select(MEMBER_COLS.concat(memberOptCols).join(','))
+        .eq('mess_id', getMessId())
+        .order('created_at');
+      if (!error) return (data as unknown as Member[]) || [];
+      const missing = memberOptCols.find((c) => (error.message || '').includes(c));
+      if (!missing) throw error;
+      memberOptCols = memberOptCols.filter((c) => c !== missing);
+    }
   });
 }
 
@@ -187,6 +198,13 @@ export type MemberInput = {
   meal_default_night?: number;
 };
 
+/* The database hides rows from a session it no longer accepts (role changed, signed out
+   elsewhere): the write then succeeds without touching anything. Report that as a failure. */
+function assertChanged({ error, count }: { error: unknown; count: number | null }): void {
+  if (error) throw error;
+  if (count === 0) throw new Error('Nothing was changed — refresh, or sign out and in again.');
+}
+
 export async function dbSaveMember(row: MemberInput): Promise<void> {
   const payload: Record<string, unknown> = {
     name: row.name,
@@ -195,14 +213,14 @@ export async function dbSaveMember(row: MemberInput): Promise<void> {
     room: row.room || '',
     phone: row.phone || '',
     joined: row.joined || null,
-    meal_default_day: row.meal_default_day ?? 1,
-    meal_default_night: row.meal_default_night ?? 1,
     mess_id: getMessId(),
   };
+  // only send what the form set — never reset an untouched default back to 1
+  if (row.meal_default_day != null) payload.meal_default_day = row.meal_default_day;
+  if (row.meal_default_night != null) payload.meal_default_night = row.meal_default_night;
   if (row.password) payload.password = row.password;
   if (row.id) {
-    const { error } = await getClient().from('members').update(payload).eq('id', row.id);
-    if (error) throw error;
+    assertChanged(await getClient().from('members').update(payload, { count: 'exact' }).eq('id', row.id).eq('mess_id', getMessId()));
   } else {
     if (!payload.password) throw new Error('Password is required for new members');
     const { error } = await getClient().from('members').insert(payload);
@@ -211,18 +229,108 @@ export async function dbSaveMember(row: MemberInput): Promise<void> {
 }
 
 export async function dbDeleteMember(id: string): Promise<void> {
-  const { error } = await getClient().from('members').delete().eq('id', id);
-  if (error) throw error;
+  assertChanged(await getClient().from('members').delete({ count: 'exact' }).eq('id', id).eq('mess_id', getMessId()));
 }
 
 export async function dbSetMemberRole(id: string, role: string): Promise<void> {
-  const { error } = await getClient().from('members').update({ role }).eq('id', id);
-  if (error) throw error;
+  assertChanged(await getClient().from('members').update({ role }, { count: 'exact' }).eq('id', id).eq('mess_id', getMessId()));
 }
 
 export async function dbSetMemberPassword(id: string, passwordHash: string): Promise<void> {
-  const { error } = await getClient().from('members').update({ password: passwordHash }).eq('id', id);
-  if (error) throw error;
+  assertChanged(await getClient().from('members').update({ password: passwordHash }, { count: 'exact' }).eq('id', id).eq('mess_id', getMessId()));
+}
+
+/**
+ * Meals, bazar, rent and utility rows store members by NAME, so a rename must move
+ * every key to the new name or the member's history disappears. Mirrors
+ * dbRenameMemberData in the web app (js/core/db.js). If a write fails, the rows already
+ * changed are put back. Returns a function that undoes the whole rename.
+ */
+export async function dbRenameMemberData(oldName: string, newName: string): Promise<() => Promise<void>> {
+  if (!oldName || !newName || oldName === newName) return async () => {};
+  const c = getClient();
+  const mid = getMessId();
+  const ren = (obj: any, keys: [string, string][]): [any, boolean] => {
+    if (!obj || typeof obj !== 'object') return [obj, false];
+    const o = { ...obj };
+    let hit = false;
+    keys.forEach(([from, to]) => {
+      if (from === to || !(from in o)) return;
+      // a removed member's records keep their name: never overwrite them
+      if (to in o) throw new Error(`Old records already use the name "${newName}" — choose a different name`);
+      o[to] = o[from];
+      delete o[from];
+      hit = true;
+    });
+    return [o, hit];
+  };
+  // Meal totals fall back to a name that differs only in case or outer spaces
+  // (mealMemberTotal), so move the spelling this row actually uses.
+  const mealKeys = (meals: any): [string, string][] => {
+    const bases = Object.keys(meals || {}).map((k) => k.replace(/_(day|night)$/, ''));
+    const base =
+      bases.find((b) => b === oldName) ??
+      bases.find((b) => b.toLowerCase() === oldName.toLowerCase()) ??
+      bases.find((b) => b.trim() === oldName.trim()) ??
+      oldName;
+    return ['', '_day', '_night'].map((s): [string, string] => [base + s, newName + s]);
+  };
+  const one: [string, string][] = [[oldName, newName]];
+  const rows = async (t: string): Promise<any[]> => {
+    const PAGE = 1000; // Supabase returns at most 1000 rows per request
+    const all: any[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await c.from(t).select('*').eq('mess_id', mid).order('id').range(from, from + PAGE - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < PAGE) return all;
+    }
+  };
+
+  // Work out every change before writing any, so a problem found here changes nothing
+  type Row = Record<string, unknown>;
+  const todo: { table: string; id: string; patch: Row; before: Row }[] = [];
+  for (const r of await rows('meals')) { const [m, hit] = ren(r.meals, mealKeys(r.meals)); if (hit) todo.push({ table: 'meals', id: r.id, patch: { meals: m }, before: { meals: r.meals } }); }
+  for (const r of await rows('bazar')) { const [b, hit] = ren(r.bazar, one); if (hit) todo.push({ table: 'bazar', id: r.id, patch: { bazar: b }, before: { bazar: r.bazar } }); }
+  for (const r of await rows('rent')) {
+    if (!(r.entries || []).some((e: any) => e.name === oldName)) continue;
+    todo.push({ table: 'rent', id: r.id, patch: { entries: r.entries.map((e: any) => (e.name === oldName ? { ...e, name: newName } : e)) }, before: { entries: r.entries } });
+  }
+  for (const r of await rows('utility_payments')) {
+    const [pay, h1] = ren(r.payments, one);
+    const bills = { ...(r.bills || {}) };
+    let h2 = false;
+    ['pending_change', 'mess_credit', 'change_credit'].forEach((k) => {
+      const [v, hit] = ren(bills[k], one);
+      if (hit) { bills[k] = v; h2 = true; }
+    });
+    if (h1 || h2) todo.push({ table: 'utility_payments', id: r.id, patch: { payments: pay, bills }, before: { payments: r.payments, bills: r.bills } });
+  }
+  const write = async (table: string, id: string, values: Row) => {
+    const { error } = await c.from(table).update(values).eq('id', id).eq('mess_id', mid);
+    if (error) throw error;
+  };
+  const renameReceipts = (from: string, to: string) =>
+    c.from('member_payments').update({ member_name: to }).eq('mess_id', mid).eq('member_name', from);
+  // Put back exactly the rows written here, never a removed member's rows under the same name
+  const tried: typeof todo = [];
+  let receiptsMoved = false;
+  const undo = async () => {
+    for (const t of tried) await write(t.table, t.id, t.before).catch(() => {});
+    if (receiptsMoved) await renameReceipts(newName, oldName);
+  };
+  try {
+    for (const t of todo) {
+      tried.push(t); // before the write: a lost reply may still have saved it
+      await write(t.table, t.id, t.patch);
+    }
+  } catch (e) {
+    await undo();
+    throw e;
+  }
+  await renameReceipts(oldName, newName);
+  receiptsMoved = true;
+  return undo;
 }
 
 /* ── Member payments (Give Payment requests) ───────────── */

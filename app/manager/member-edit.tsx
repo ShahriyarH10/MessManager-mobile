@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Alert } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useAuth } from '../../src/context/AuthContext';
 import { dbGetMembers } from '../../src/lib/db';
 import { addMember, updateMember } from '../../src/lib/memberAdmin';
 import { ScreenScroll, Card, Loading } from '../../src/components/ui';
@@ -13,6 +14,7 @@ export default function MemberEdit() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editing = !!id;
+  const { user } = useAuth();
 
   const [all, setAll] = useState<Member[] | null>(null);
   const [name, setName] = useState('');
@@ -42,6 +44,8 @@ export default function MemberEdit() {
     });
   }, [id]);
 
+  // member admin is manager-only (the database enforces it too)
+  if (user && user.role !== 'manager') return <Redirect href="/(manager)/people" />;
   if (!all) return <Loading />;
 
   const submit = async () => {

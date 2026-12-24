@@ -47,7 +47,7 @@ export default function ChangePassword() {
             <TextField value={current} onChangeText={setCurrent} secureTextEntry placeholder="Current password" autoCapitalize="none" />
           </Field>
           <Field label="New password">
-            <TextField value={next} onChangeText={setNext} secureTextEntry placeholder="Min 6 characters" autoCapitalize="none" />
+            <TextField value={next} onChangeText={setNext} secureTextEntry placeholder="Min 8 characters" autoCapitalize="none" />
           </Field>
           <Field label="Confirm new password">
             <TextField value={confirm} onChangeText={setConfirm} secureTextEntry placeholder="Repeat new password" autoCapitalize="none" />

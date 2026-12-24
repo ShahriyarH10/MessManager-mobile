@@ -18,7 +18,7 @@ import { Loading } from '../src/components/ui';
 import { Reveal, PressableScale, ButtonSpinner, useDelayedFlag } from '../src/components/motion';
 
 export default function Login() {
-  const { ready, user, area, signIn } = useAuth();
+  const { ready, user, area, signIn, notice } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -28,6 +28,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const spin = useDelayedFlag(busy, 140);
   const [err, setErr] = useState<string | null>(null);
+  const shownErr = err ?? notice;
 
   if (!ready) return <Loading brand />;
   if (user) return <Redirect href={area === 'manager' ? '/(manager)' : '/(member)'} />;
@@ -60,8 +61,8 @@ export default function Login() {
         }}
       >
         <Reveal index={0} style={{ gap: 6, marginBottom: 8 }}>
-          <Text style={{ color: colors.accent, fontSize: 32, fontWeight: '900' }}>MessManager</Text>
-          <Text style={{ color: colors.text3, fontSize: 14 }}>Sign in to your mess account</Text>
+          <Text style={{ color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 0.37 }}>MessManager</Text>
+          <Text style={{ color: colors.text2, fontSize: 17 }}>Sign in to your mess account</Text>
         </Reveal>
 
         <Reveal index={1} style={{ gap: 6 }}>
@@ -74,14 +75,12 @@ export default function Login() {
             placeholder="username"
             placeholderTextColor={colors.text3}
             style={{
-              backgroundColor: colors.bg2,
-              borderColor: colors.border2,
-              borderWidth: 1,
+              backgroundColor: colors.bg3,
               borderRadius: radiusSm,
               color: colors.text,
               paddingHorizontal: 14,
               paddingVertical: 12,
-              fontSize: 16,
+              fontSize: 17,
             }}
           />
         </Reveal>
@@ -97,15 +96,13 @@ export default function Login() {
               placeholderTextColor={colors.text3}
               onSubmitEditing={submit}
               style={{
-                backgroundColor: colors.bg2,
-                borderColor: colors.border2,
-                borderWidth: 1,
+                backgroundColor: colors.bg3,
                 borderRadius: radiusSm,
                 color: colors.text,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 paddingRight: 64,
-                fontSize: 16,
+                fontSize: 17,
               }}
             />
             <Pressable
@@ -120,8 +117,8 @@ export default function Login() {
           </View>
         </Reveal>
 
-        {err ? (
-          <Reveal key={err}>
+        {shownErr ? (
+          <Reveal key={shownErr}>
             <View
               style={{
                 backgroundColor: colors.redBg,
@@ -129,7 +126,7 @@ export default function Login() {
                 padding: 10,
               }}
             >
-              <Text style={{ color: colors.red, fontSize: 13 }}>{err}</Text>
+              <Text style={{ color: colors.red, fontSize: 13 }}>{shownErr}</Text>
             </View>
           </Reveal>
         ) : null}
@@ -150,8 +147,8 @@ export default function Login() {
               gap: 8,
             }}
           >
-            {spin ? <ButtonSpinner color="#1a1816" /> : null}
-            <Text style={{ color: '#1a1816', fontSize: 16, fontWeight: '800' }}>Sign in</Text>
+            {spin ? <ButtonSpinner color="#ffffff" /> : null}
+            <Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '600' }}>Sign in</Text>
           </PressableScale>
         </Reveal>
 

@@ -14,8 +14,9 @@ function RootStack() {
   const { colors, scheme } = useTheme();
   const stackScreen = {
     headerShown: true,
-    headerStyle: { backgroundColor: colors.bg1 },
-    headerTitleStyle: { color: colors.text },
+    headerStyle: { backgroundColor: colors.bg },
+    headerShadowVisible: false,
+    headerTitleStyle: { color: colors.text, fontWeight: '600' as const },
     headerTintColor: colors.accent,
     contentStyle: { backgroundColor: colors.bg },
   };

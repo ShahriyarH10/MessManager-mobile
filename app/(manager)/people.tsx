@@ -16,7 +16,7 @@ type Tab = 'members' | 'roles' | 'transfer';
 export default function People() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { user: me } = useAuth();
+  const { user: me, signOut } = useAuth();
   const isFullManager = me?.role === 'manager';
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -111,7 +111,8 @@ export default function People() {
           setBusy(true);
           try {
             await transferManagerRole(target);
-            router.replace('/(member)');
+            Alert.alert('Role transferred', `${target.name} is now the manager. Please sign in again.`);
+            await signOut();
           } catch (e: any) {
             Alert.alert('Error', e?.message ?? 'Failed.');
           } finally {
