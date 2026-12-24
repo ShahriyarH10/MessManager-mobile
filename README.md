@@ -22,7 +22,7 @@ any edit by a member or sub-manager shows in the manager's *Member Updates* feed
 | Area | State |
 |---|---|
 | Expo SDK 54 (matches store Expo Go) | ✅ |
-| Auth — member/manager login, PBKDF2, session JWT, change password | ✅ |
+| Auth — server-side sign-in via the `mm-auth` Edge Function (passwords never read by the app), session JWT, change password | ✅ |
 | Shared settlement + collect logic (port of `js/core/*` + `profiles.js` + `collect.js`) | ✅ + parity test |
 | **Member** — Dashboard, Meal Log (+ absence range + calendar), Bazar Log, Utility/Rent, Profile, Monthly Log, Mess Info | ✅ |
 | **Broadcasts** — read feed with unread tracking + local push notification on new ones | ✅ |
@@ -102,7 +102,7 @@ src/
                            the browser's crypto.subtle, so hashes cross-verify
     supabase.ts            anon client + mess-scoped getClient()
     session.ts             AsyncStorage session
-    auth.ts                login / signSessionJWT / changePassword
+    auth.ts                login / changePassword via mm-auth
     db.ts                  all reads + writes  (from db.js + db-ext.js; no sanitize())
     memberActions.ts       member self-service writes + absence range
     managerActions.ts      manager entry writes (meals/bazar/rent/utility) + month-lock guard

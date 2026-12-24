@@ -1,33 +1,14 @@
 /**
- * Auth primitives — ported from js/core/auth.js (doLogin, signSessionJWT).
- * Superadmin login is intentionally omitted from the mobile app for now.
+ * Auth — sign-in and password changes go through the mm-auth Edge Function
+ * (Mess-Manager-webapp/supabase/functions/mm-auth). Passwords are checked on the
+ * server; the app never reads members.password. mm-auth returns a signed session
+ * token (mess_id, member_id, app_role) that the database policies enforce.
  */
-import { SUPABASE_URL } from './config';
-import { anonClient, getClient, resetClientCache } from './supabase';
-import { comparePassword, hashPassword, isLegacyHash } from './crypto';
-import { saveSession, clearSession, type Mess, type SessionUser } from './session';
+import { getSession, getSessionToken, replaceTokens, saveSession, clearSession, type Mess, type SessionUser } from './session';
+import { resetClientCache } from './supabase';
+import { LoginError, getAccessToken, mmAuth } from './mmAuth';
 
-/** Calls the sign-session-jwt edge function to get a mess-scoped JWT for RLS. */
-export async function signSessionJWT(
-  memberId: string,
-  messId: string,
-  role: string,
-): Promise<string | null> {
-  try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/sign-session-jwt`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ memberId, messId, role }),
-    });
-    const data = await res.json();
-    return data.token || null;
-  } catch (e) {
-    console.warn('[auth] JWT signing failed — continuing without RLS token', e);
-    return null;
-  }
-}
-
-export class LoginError extends Error {}
+export { LoginError };
 
 export async function login(
   username: string,
@@ -35,51 +16,20 @@ export async function login(
 ): Promise<{ user: SessionUser; mess: Mess | null }> {
   const user = username.trim();
   if (!user || !password) throw new LoginError('Enter username and password.');
-
-  const { data: memberRow, error } = await anonClient
-    .from('members')
-    .select('*, messes(*)')
-    .eq('username', user)
-    .maybeSingle();
-
-  if (error) throw new LoginError('Connection error. Check your network.');
-  if (!memberRow) throw new LoginError('Invalid username or password.');
-
-  const ok = await comparePassword(password, memberRow.password);
-  if (!ok) throw new LoginError('Invalid username or password.');
-
-  // Transparently upgrade a legacy SHA-256 hash to PBKDF2.
-  if (isLegacyHash(memberRow.password)) {
-    try {
-      const newHash = await hashPassword(password);
-      await anonClient.from('members').update({ password: newHash }).eq('id', memberRow.id);
-    } catch {
-      /* non-fatal */
-    }
-  }
-
-  let messObj: Mess | null = (memberRow as any).messes ?? null;
-  if (!messObj && memberRow.mess_id) {
-    const { data: fetched } = await anonClient
-      .from('messes')
-      .select('*')
-      .eq('id', memberRow.mess_id)
-      .maybeSingle();
-    messObj = (fetched as Mess) ?? null;
-  }
-
-  const jwt = await signSessionJWT(memberRow.id, memberRow.mess_id, memberRow.role);
-
-  const sessionUser: SessionUser = {
-    name: memberRow.name,
-    username: user,
-    role: memberRow.role,
-    memberId: memberRow.id,
-  };
-
-  await saveSession(sessionUser, messObj, jwt);
+  const r = await mmAuth('login', { username: user, password });
+  if (!r.token || !r.user) throw new LoginError('Sign-in is unavailable right now.');
+  await saveSession(r.user, r.mess ?? null, r.token, r.refresh ?? null);
   resetClientCache();
-  return { user: sessionUser, mess: messObj };
+  return { user: r.user, mess: r.mess ?? null };
+}
+
+/** Drop what a sign-in leaves on this device besides the session: push token and cached data. */
+export async function forgetDevice(): Promise<void> {
+  resetClientCache();
+  const { clearPushToken } = await import('./push');
+  await clearPushToken().catch(() => {});
+  const { clearCache } = await import('./offline');
+  await clearCache();
 }
 
 export async function logout(): Promise<void> {
@@ -90,33 +40,25 @@ export async function logout(): Promise<void> {
   } catch {
     /* non-fatal */
   }
+  // End the sign-in on the server too, so a copy of its tokens stops working.
+  const refresh = getSession()?.refresh;
+  if (refresh) mmAuth('logout', { refresh }, getSessionToken()).catch(() => {});
   await clearSession();
   resetClientCache();
   const { clearCache } = await import('./offline');
   await clearCache();
 }
 
-/** Port of doChangePassword in js/member/dashboard.js. */
+/** Change your own password — mm-auth checks the current one on the server. */
 export async function changePassword(
-  memberId: string,
+  _memberId: string,
   currentPw: string,
   newPw: string,
 ): Promise<void> {
   if (!currentPw) throw new LoginError('Enter your current password.');
-  if (!newPw || newPw.length < 6) throw new LoginError('New password must be at least 6 characters.');
+  if (!newPw || newPw.length < 8) throw new LoginError('New password must be at least 8 characters.');
   if (newPw === currentPw) throw new LoginError('New password must be different from current.');
-
-  const { data: member } = await getClient()
-    .from('members')
-    .select('id, password')
-    .eq('id', memberId)
-    .maybeSingle();
-  if (!member) throw new LoginError('Could not verify your account.');
-
-  const ok = await comparePassword(currentPw, member.password);
-  if (!ok) throw new LoginError('Current password is incorrect.');
-
-  const newHash = await hashPassword(newPw);
-  const { error } = await getClient().from('members').update({ password: newHash }).eq('id', memberId);
-  if (error) throw new LoginError(error.message);
+  const r = await mmAuth('change_password', { current: currentPw, next: newPw }, await getAccessToken());
+  // The server ends every existing session on a password change and sends this device new tokens.
+  if (r.token) await replaceTokens(r.token, r.refresh ?? null);
 }

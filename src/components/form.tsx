@@ -7,6 +7,7 @@ import {
   Modal,
   Platform,
   ScrollView,
+  StyleSheet,
   type ViewStyle,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -37,11 +38,10 @@ export function Button({
 }) {
   const { colors } = useTheme();
   const spin = useDelayedFlag(!!busy, 140); // web: spinner joins the label after 140ms
+  // iOS button styles: filled (prominent), tinted (secondary / destructive).
   const bg =
-    variant === 'primary' ? colors.accent : variant === 'danger' ? colors.redBg : 'transparent';
-  const fg =
-    variant === 'primary' ? '#1a1816' : variant === 'danger' ? colors.red : colors.text;
-  const border = variant === 'ghost' ? colors.border2 : 'transparent';
+    variant === 'primary' ? colors.accent : variant === 'danger' ? colors.redBg : colors.accentBg;
+  const fg = variant === 'primary' ? '#ffffff' : variant === 'danger' ? colors.red : colors.accent;
   return (
     <PressableScale
       onPress={() => {
@@ -53,12 +53,11 @@ export function Button({
       style={[
         {
           backgroundColor: bg,
-          borderColor: border,
-          borderWidth: variant === 'ghost' ? 1 : 0,
-          borderRadius: radiusSm,
+          borderRadius: 14,
+          borderCurve: 'continuous',
           paddingVertical: 13,
           paddingHorizontal: 16,
-          minHeight: 48,
+          minHeight: 50,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: busy ? 0.85 : disabled ? 0.55 : 1,
@@ -69,7 +68,7 @@ export function Button({
       ]}
     >
       {spin ? <ButtonSpinner color={fg} /> : null}
-      <Text style={{ color: fg, fontWeight: '800', fontSize: 15 }}>{label}</Text>
+      <Text style={{ color: fg, fontWeight: '600', fontSize: 17 }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -104,23 +103,49 @@ export function ListRow({
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 14,
+        gap: 12,
         paddingHorizontal: 16,
-        paddingVertical: 14,
-        minHeight: 52,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.border,
+        minHeight: 48,
         backgroundColor: pressed && Platform.OS === 'ios' ? colors.bg3 : 'transparent',
       })}
     >
-      {icon ? <Icon name={icon} size={20} color={color} /> : null}
-      <View style={{ flex: 1 }}>
-        <Text style={{ color, fontSize: 15 }}>{label}</Text>
-        {sublabel ? (
-          <Text style={{ color: colors.text3, fontSize: 12, marginTop: 1 }}>{sublabel}</Text>
-        ) : null}
+      {/* Settings-style icon tile */}
+      {icon ? (
+        <View
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 7,
+            borderCurve: 'continuous',
+            backgroundColor: tone === 'danger' ? colors.red : colors.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={icon} size={18} color="#ffffff" />
+        </View>
+      ) : null}
+      {/* Hairline separator inset past the icon, like UITableView */}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          paddingVertical: 11,
+          minHeight: 48,
+          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+          borderTopColor: colors.border,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ color, fontSize: 17 }}>{label}</Text>
+          {sublabel ? (
+            <Text style={{ color: colors.text2, fontSize: 13, marginTop: 1 }}>{sublabel}</Text>
+          ) : null}
+        </View>
+        {right ?? <Icon name="chevron" size={16} color={colors.text3} />}
       </View>
-      {right ?? <Icon name="chevron" size={18} color={colors.text3} />}
     </Pressable>
   );
 }
@@ -129,7 +154,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   const { colors } = useTheme();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ color: colors.text2, fontSize: 12, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: colors.text2, fontSize: 13, paddingLeft: 4 }}>{label}</Text>
       {children}
     </View>
   );
@@ -164,15 +189,14 @@ export function TextField({
       autoCapitalize={autoCapitalize}
       secureTextEntry={secureTextEntry}
       style={{
-        backgroundColor: colors.bg2,
-        borderColor: colors.border2,
-        borderWidth: 1,
+        backgroundColor: colors.bg3,
         borderRadius: radiusSm,
+        borderCurve: 'continuous',
         color: colors.text,
         paddingHorizontal: 14,
-        paddingVertical: 11,
-        fontSize: 16,
-        minHeight: multiline ? 84 : undefined,
+        paddingVertical: 12,
+        fontSize: 17,
+        minHeight: multiline ? 96 : 46,
         textAlignVertical: multiline ? 'top' : 'center',
       }}
     />
@@ -212,10 +236,12 @@ export function SegmentedControl<T extends string>({
     <View
       style={{
         flexDirection: 'row',
-        backgroundColor: colors.bg3,
-        borderRadius: radiusSm,
-        padding: 3,
+        backgroundColor: colors.bg4,
+        borderRadius: 9,
+        borderCurve: 'continuous',
+        padding: 2,
         flexWrap: 'wrap',
+        rowGap: 2,
       }}
     >
       {options.map((o) => {
@@ -230,14 +256,24 @@ export function SegmentedControl<T extends string>({
             style={{
               flexGrow: 1,
               flexBasis: options.length > 3 ? '30%' : undefined,
-              paddingVertical: 9,
+              paddingVertical: 7,
               paddingHorizontal: 10,
-              borderRadius: radiusSm - 2,
-              backgroundColor: active ? colors.accent : 'transparent',
+              borderRadius: 7,
+              borderCurve: 'continuous',
+              // selected segment is a raised "thumb", as in UISegmentedControl
+              backgroundColor: active ? colors.bg2 : 'transparent',
               alignItems: 'center',
+              ...(active
+                ? {
+                    shadowColor: '#000',
+                    shadowOpacity: 0.12,
+                    shadowRadius: 3,
+                    shadowOffset: { width: 0, height: 1 },
+                  }
+                : null),
             }}
           >
-            <Text style={{ color: active ? '#1a1816' : colors.text2, fontSize: 12, fontWeight: '700' }}>
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '600' : '500' }}>
               {o.label}
             </Text>
           </Pressable>
@@ -259,8 +295,25 @@ export function Badge({ text, tone }: { text: string; tone: 'green' | 'amber' | 
   const [fg, bg] = map[tone];
   return (
     <View style={{ backgroundColor: bg, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: fg, fontSize: 10, fontWeight: '700' }}>{text}</Text>
+      <Text style={{ color: fg, fontSize: 11, fontWeight: '600' }}>{text}</Text>
     </View>
+  );
+}
+
+/** Sheet drag indicator, as on a native UISheetPresentationController. */
+function Grabber() {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        alignSelf: 'center',
+        width: 36,
+        height: 5,
+        borderRadius: 3,
+        backgroundColor: colors.bg5,
+        marginBottom: 4,
+      }}
+    />
   );
 }
 
@@ -284,12 +337,13 @@ export function DateField({
       <Pressable
         onPress={() => setShow(true)}
         style={{
-          backgroundColor: colors.bg2,
-          borderColor: colors.border2,
-          borderWidth: 1,
+          backgroundColor: colors.bg3,
           borderRadius: radiusSm,
+          borderCurve: 'continuous',
           paddingHorizontal: 14,
           paddingVertical: 12,
+          minHeight: 46,
+          justifyContent: 'center',
         }}
       >
         <Text style={{ color: colors.text, fontSize: 16 }}>{value || 'Pick a date'}</Text>
@@ -332,12 +386,13 @@ export function MonthYearField({
       <Pressable
         onPress={() => setOpen(true)}
         style={{
-          backgroundColor: colors.bg2,
-          borderColor: colors.border2,
-          borderWidth: 1,
+          backgroundColor: colors.bg3,
           borderRadius: radiusSm,
+          borderCurve: 'continuous',
           paddingHorizontal: 14,
           paddingVertical: 12,
+          minHeight: 46,
+          justifyContent: 'center',
         }}
       >
         <Text style={{ color: colors.text, fontSize: 16 }}>
@@ -347,20 +402,25 @@ export function MonthYearField({
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable
           onPress={() => setOpen(false)}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={{
               backgroundColor: colors.bg1,
-              borderTopLeftRadius: 18,
-              borderTopRightRadius: 18,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              borderCurve: 'continuous',
               padding: 16,
+              paddingTop: 8,
               gap: 12,
               maxHeight: '70%',
             }}
           >
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800' }}>Select month</Text>
+            <Grabber />
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
+              Select month
+            </Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <ScrollView style={{ flex: 1, maxHeight: 260 }}>
                 {MONTHS.map((m, i) => (
@@ -374,7 +434,7 @@ export function MonthYearField({
                       backgroundColor: i === month ? colors.accentBg : 'transparent',
                     }}
                   >
-                    <Text style={{ color: i === month ? colors.accent : colors.text, fontWeight: i === month ? '700' : '400' }}>
+                    <Text style={{ color: i === month ? colors.accent : colors.text, fontSize: 17, fontWeight: i === month ? '600' : '400' }}>
                       {m}
                     </Text>
                   </Pressable>
@@ -392,7 +452,7 @@ export function MonthYearField({
                       backgroundColor: y === year ? colors.accentBg : 'transparent',
                     }}
                   >
-                    <Text style={{ color: y === year ? colors.accent : colors.text, fontWeight: y === year ? '700' : '400' }}>
+                    <Text style={{ color: y === year ? colors.accent : colors.text, fontSize: 17, fontWeight: y === year ? '600' : '400' }}>
                       {y}
                     </Text>
                   </Pressable>
@@ -426,12 +486,13 @@ export function PickerField<T extends string>({
       <Pressable
         onPress={() => setOpen(true)}
         style={{
-          backgroundColor: colors.bg2,
-          borderColor: colors.border2,
-          borderWidth: 1,
+          backgroundColor: colors.bg3,
           borderRadius: radiusSm,
+          borderCurve: 'continuous',
           paddingHorizontal: 14,
           paddingVertical: 12,
+          minHeight: 46,
+          justifyContent: 'center',
         }}
       >
         <Text style={{ color: current ? colors.text : colors.text3, fontSize: 16 }}>
@@ -441,19 +502,22 @@ export function PickerField<T extends string>({
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable
           onPress={() => setOpen(false)}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={{
               backgroundColor: colors.bg1,
-              borderTopLeftRadius: 18,
-              borderTopRightRadius: 18,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              borderCurve: 'continuous',
               padding: 16,
+              paddingTop: 8,
               gap: 4,
               maxHeight: '70%',
             }}
           >
+            <Grabber />
             <ScrollView>
               {options.map((o) => (
                 <Pressable
@@ -469,7 +533,7 @@ export function PickerField<T extends string>({
                     backgroundColor: o.value === value ? colors.accentBg : 'transparent',
                   }}
                 >
-                  <Text style={{ color: o.value === value ? colors.accent : colors.text, fontSize: 15 }}>
+                  <Text style={{ color: o.value === value ? colors.accent : colors.text, fontSize: 17, fontWeight: o.value === value ? '600' : '400' }}>
                     {o.label}
                   </Text>
                 </Pressable>

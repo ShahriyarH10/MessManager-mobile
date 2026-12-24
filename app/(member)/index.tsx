@@ -320,21 +320,21 @@ export default function Dashboard() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 5,
-            backgroundColor: 'rgba(26,24,22,0.14)',
+            backgroundColor: 'rgba(255,255,255,0.22)',
             borderRadius: radius - 4,
             paddingHorizontal: 9,
             paddingVertical: 6,
           }}
         >
-          <Icon name="day" size={13} color="#1a1816" />
-          <Text style={{ color: '#1a1816', fontWeight: '900', fontSize: 14 }}>{data.today.totalDay}</Text>
-          <View style={{ width: 1, height: 12, backgroundColor: 'rgba(26,24,22,0.28)', marginHorizontal: 3 }} />
-          <Icon name="night" size={13} color="#1a1816" />
-          <Text style={{ color: '#1a1816', fontWeight: '900', fontSize: 14 }}>{data.today.totalNight}</Text>
+          <Icon name="day" size={13} color="#ffffff" />
+          <Text style={{ color: '#ffffff', fontWeight: '900', fontSize: 14 }}>{data.today.totalDay}</Text>
+          <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.45)', marginHorizontal: 3 }} />
+          <Icon name="night" size={13} color="#ffffff" />
+          <Text style={{ color: '#ffffff', fontWeight: '900', fontSize: 14 }}>{data.today.totalNight}</Text>
         </View>
         <View>
-          <Text style={{ color: '#1a1816', fontWeight: '900', fontSize: 13, lineHeight: 15 }}>{todayTotal} meals</Text>
-          <Text style={{ color: '#1a1816', fontWeight: '700', fontSize: 10, opacity: 0.7, lineHeight: 12 }}>
+          <Text style={{ color: '#ffffff', fontWeight: '900', fontSize: 13, lineHeight: 15 }}>{todayTotal} meals</Text>
+          <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 10, opacity: 0.7, lineHeight: 12 }}>
             {data.today.isNextDay ? 'tomorrow' : 'today'}
           </Text>
         </View>

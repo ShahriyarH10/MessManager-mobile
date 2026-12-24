@@ -2,29 +2,16 @@ import React from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ViewStyle,
   TextStyle,
   ScrollView,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, radius, radiusSm } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Reveal, ScreenSkeleton, BrandLoader } from './motion';
 
-const shadow = (elevation: number): ViewStyle =>
-  Platform.select<ViewStyle>({
-    ios: {
-      shadowColor: '#000',
-      shadowOpacity: 0.06,
-      shadowRadius: elevation * 1.6,
-      shadowOffset: { width: 0, height: elevation * 0.6 },
-    },
-    android: { elevation },
-    default: {},
-  }) ?? {};
-
+/** Inset-grouped container (secondarySystemGroupedBackground): flat, no border or shadow. */
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { colors } = useTheme();
   return (
@@ -32,12 +19,10 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
       style={[
         {
           backgroundColor: colors.bg2,
-          borderColor: colors.border,
-          borderWidth: StyleSheet.hairlineWidth,
           borderRadius: radius,
+          borderCurve: 'continuous',
           padding: 16,
         },
-        shadow(1),
         style,
       ]}
     >
@@ -58,8 +43,8 @@ export function CardTitle({
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12 }}>
-      {icon ? <Icon name={icon} size={16} color={colors.text2} /> : null}
-      <Text style={[{ color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: 0.2 }, style]}>
+      {icon ? <Icon name={icon} size={18} color={colors.accent} /> : null}
+      <Text style={[{ color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: -0.4 }, style]}>
         {children}
       </Text>
     </View>
@@ -85,18 +70,23 @@ export function StatCard({
         flexBasis: '47%',
         backgroundColor: colors.bg3,
         borderRadius: radiusSm,
-        borderLeftWidth: accent ? 3 : 0,
-        borderLeftColor: accent,
-        padding: 13,
+        borderCurve: 'continuous',
+        padding: 14,
       }}
     >
-      <Text style={{ color: colors.text3, fontSize: 11, fontWeight: '600', letterSpacing: 0.3 }}>
-        {label}
-      </Text>
-      <Text style={{ color: accent ?? colors.text, fontSize: 21, fontWeight: '800', marginTop: 6 }}>
+      <Text style={{ color: colors.text2, fontSize: 13, fontWeight: '500' }}>{label}</Text>
+      <Text
+        style={{
+          color: accent ?? colors.text,
+          fontSize: 24,
+          fontWeight: '700',
+          letterSpacing: 0.3,
+          marginTop: 4,
+        }}
+      >
         {value}
       </Text>
-      {sub ? <Text style={{ color: colors.text3, fontSize: 10, marginTop: 5 }}>{sub}</Text> : null}
+      {sub ? <Text style={{ color: colors.text3, fontSize: 12, marginTop: 4 }}>{sub}</Text> : null}
     </View>
   );
 }
@@ -104,7 +94,7 @@ export function StatCard({
 export function Pill({ text, color, bg }: { text: string; color: string; bg: string }) {
   return (
     <View style={{ backgroundColor: bg, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3 }}>
-      <Text style={{ color, fontSize: 12, fontWeight: '700' }}>{text}</Text>
+      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{text}</Text>
     </View>
   );
 }
@@ -133,8 +123,6 @@ export function CarryTag({
           alignItems: 'center',
           gap: 5,
           backgroundColor: bg,
-          borderWidth: 1,
-          borderColor: fg,
           borderRadius: 999,
           paddingHorizontal: 10,
           paddingVertical: 4,
@@ -171,19 +159,21 @@ export function ScreenScroll({
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         padding: 16,
-        paddingTop: insets.top + 14,
+        paddingTop: insets.top + 10,
         paddingBottom: insets.bottom + 40,
-        gap: 14,
+        gap: 16,
       }}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
       refreshControl={refreshControl}
     >
-      <Reveal variant="up" style={{ marginBottom: 2 }}>
-        <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.4 }}>
+      {/* iOS large title */}
+      <Reveal variant="up" style={{ marginBottom: 2, paddingHorizontal: 4 }}>
+        <Text style={{ color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 0.37 }}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={{ color: colors.text3, fontSize: 13, marginTop: 3 }}>{subtitle}</Text>
+          <Text style={{ color: colors.text2, fontSize: 15, marginTop: 2 }}>{subtitle}</Text>
         ) : null}
       </Reveal>
       {React.Children.toArray(children).map((child, i) => (

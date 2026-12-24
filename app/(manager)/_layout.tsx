@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
@@ -28,8 +29,12 @@ export default function ManagerLayout() {
         animation: 'fade',
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.text3,
-        tabBarStyle: { backgroundColor: colors.bg1, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: {
+          backgroundColor: colors.bg1,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+        },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '500' },
         tabBarIcon: ({ color, focused, size }) => {
           const pair = ICONS[route.name as keyof typeof ICONS] ?? ICONS.more;
           return <Ionicons name={(focused ? pair[1] : pair[0]) as any} size={size ?? 22} color={color} />;
